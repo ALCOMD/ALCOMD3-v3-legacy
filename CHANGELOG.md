@@ -35,6 +35,7 @@ category order, and bullet counts must match this canonical entry.
 ### Fixed
 
 - Fixed Windows upgrades to v4 being rejected when the registered uninstaller and source installation use different representations of the same path.
+- Fixed upgrades to v4 stopping after successful verification while the source uninstaller was still completing its cleanup.
 
 ## [3.5.0] - 2026-12-01
 

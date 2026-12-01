@@ -136,14 +136,7 @@ pub fn retire(record: &ProgramRetirement) -> Result<bool> {
             "Inno Setup: App Path",
         )?;
         if registered.is_none() {
-            ensure!(
-                !record.executable.try_exists()?
-                    && record
-                        .uninstaller
-                        .as_ref()
-                        .is_none_or(|path| !path.exists()),
-                "unregistered source still has owned program entries"
-            );
+            crate::windows_uninstall::wait_for_removal(record, false, KEY)?;
             return Ok(true);
         }
         ensure!(
@@ -182,18 +175,7 @@ pub fn retire(record: &ProgramRetirement) -> Result<bool> {
             .args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
             .creation_flags(0x08000000)
             .status()?;
-        ensure!(status.success(), "source uninstaller did not complete");
-        ensure!(
-            alcomd_platform::read_windows_installation_registry_string(
-                false,
-                KEY,
-                "Inno Setup: App Path"
-            )?
-            .is_none()
-                && !record.executable.try_exists()?
-                && !uninstaller.try_exists()?,
-            "paired source uninstaller left owned program entries"
-        );
+        crate::windows_uninstall::finish(status, record, false, KEY)?;
         Ok(true)
     }
     #[cfg(not(windows))]

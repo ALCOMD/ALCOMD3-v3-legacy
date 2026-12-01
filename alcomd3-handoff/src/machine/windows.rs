@@ -334,15 +334,7 @@ pub(super) fn verify_installation(record: &ProgramRetirement) -> Result<()> {
 pub(super) fn uninstall(record: &ProgramRetirement) -> Result<()> {
     let read = |name| alcomd_platform::read_windows_installation_registry_string(true, KEY, name);
     if read("Inno Setup: App Path")?.is_none() {
-        ensure!(
-            !record.executable.try_exists()?
-                && record
-                    .uninstaller
-                    .as_ref()
-                    .is_none_or(|path| !path.exists()),
-            "source program residue remains"
-        );
-        return Ok(());
+        return crate::windows_uninstall::wait_for_removal(record, true, KEY);
     }
     verify_installation(record)?;
     let uninstaller = record
@@ -354,14 +346,7 @@ pub(super) fn uninstall(record: &ProgramRetirement) -> Result<()> {
         .args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
         .creation_flags(0x08000000)
         .status()?;
-    ensure!(
-        status.success()
-            && read("Inno Setup: App Path")?.is_none()
-            && !record.executable.try_exists()?
-            && !uninstaller.try_exists()?,
-        "source machine program or registration residue remains"
-    );
-    Ok(())
+    crate::windows_uninstall::finish(status, record, true, KEY)
 }
 
 #[cfg(test)]

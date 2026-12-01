@@ -19,6 +19,9 @@ mod source;
 pub mod storage;
 mod transaction;
 
+#[cfg(any(windows, test))]
+mod windows_uninstall;
+
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
