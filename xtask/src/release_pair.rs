@@ -80,6 +80,10 @@ pub fn verify_source(workspace: &Path, expected: &str) -> Result<()> {
         output.status.success() && std::str::from_utf8(&output.stdout)?.trim() == expected,
         "paired v4 source does not match the selected source record"
     );
+    let config = crate::alcomd3_config::Alcomd3Config::load_from_workspace(workspace)?;
+    let manifest = std::fs::read_to_string(source.join("Cargo.toml"))
+        .context("read the paired v4 workspace manifest")?;
+    validate_toolchain(&config.release_automation.rust_toolchain, &manifest)?;
     let output = Command::new("git")
         .args(["status", "--porcelain=v1", "--untracked-files=all"])
         .current_dir(&source)
@@ -118,9 +122,53 @@ pub fn verify_source(workspace: &Path, expected: &str) -> Result<()> {
     Ok(())
 }
 
+fn validate_toolchain(configured: &str, manifest: &str) -> Result<()> {
+    let manifest = manifest
+        .parse::<toml_edit::DocumentMut>()
+        .context("parse the paired v4 workspace manifest")?;
+    let minimum = manifest
+        .get("workspace")
+        .and_then(|workspace| workspace.get("package"))
+        .and_then(|package| package.get("rust-version"))
+        .and_then(toml_edit::Item::as_str)
+        .context("paired v4 workspace has no package rust-version")?;
+    let minimum = semver::Version::parse(minimum)
+        .context("paired v4 rust-version must be a semantic version")?;
+    let configured = semver::Version::parse(configured)
+        .context("releaseAutomation.rustToolchain must be a pinned semantic version")?;
+    ensure!(
+        configured >= minimum,
+        "releaseAutomation.rustToolchain {configured} is below the paired v4 minimum {minimum}"
+    );
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn configured_toolchain_covers_the_actual_paired_workspace() {
+        let config: crate::alcomd3_config::Alcomd3Config =
+            serde_json::from_str(include_str!("../../alcomd3.config.json")).unwrap();
+        validate_toolchain(
+            &config.release_automation.rust_toolchain,
+            include_str!("../../../ALCOMD/Cargo.toml"),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn release_toolchain_cannot_be_below_the_paired_v4_minimum() {
+        let manifest = "[workspace.package]\nrust-version = '1.97.1'\n";
+        let error = validate_toolchain("1.95.0", manifest).unwrap_err();
+        assert!(error.to_string().contains("below the paired v4 minimum"));
+        validate_toolchain("1.97.1", manifest).unwrap();
+        validate_toolchain("1.98.0", manifest).unwrap();
+        assert!(validate_toolchain("stable", manifest).is_err());
+        assert!(validate_toolchain("1.97.1", "[workspace.package]\n").is_err());
+        assert!(validate_toolchain("1.97.1", "").is_err());
+    }
+
     #[test]
     fn source_record_requires_exact_fields_and_full_commit() {
         assert!(
