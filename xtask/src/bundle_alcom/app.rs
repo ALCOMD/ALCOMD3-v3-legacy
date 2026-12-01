@@ -36,6 +36,11 @@ pub fn create_app_bundle(ctx: &BundleContext<'_>) -> Result<()> {
     // Make binary executable (mode 755).
     make_executable(&dst_bin)?;
 
+    let helper = macos_dir.join(ctx.handoff_binary_name());
+    fs::copy(ctx.handoff_binary_path(), &helper)
+        .context("copying the handoff helper into the app")?;
+    make_executable(&helper)?;
+
     // Copy icns icon.
     {
         let icns = ctx.icon_path("icon.icns");

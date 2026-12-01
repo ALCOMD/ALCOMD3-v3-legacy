@@ -121,6 +121,65 @@ fn build_web(workspace_root: &Path) -> Result<()> {
         .run_checked("frontend of vrc-get-gui")
 }
 
+/// The retained helper must not depend on DLLs from the source installation.
+fn build_handoff_cargo(
+    workspace_root: &Path,
+    target: Option<&str>,
+    profile: &str,
+    verbose: bool,
+) -> Result<()> {
+    let triple = build_target(target);
+    let config = crate::alcomd3_config::Alcomd3Config::load_from_workspace(workspace_root)?;
+    let helper = &config.v4_handoff.runner_binary;
+    let mut command = ProcessCommand::new("cargo");
+    command.current_dir(workspace_root).args([
+        "build",
+        "--locked",
+        "--package",
+        "alcomd3-handoff",
+        "--bin",
+        helper,
+        "--profile",
+        profile,
+        "--target",
+        triple,
+    ]);
+    if triple.contains("windows") {
+        let inherited = std::env::var("RUSTFLAGS").unwrap_or_default();
+        command
+            .env(
+                "RUSTFLAGS",
+                format!("{inherited} -C target-feature=+crt-static"),
+            )
+            .env_remove("CARGO_ENCODED_RUSTFLAGS");
+    }
+    if verbose {
+        command.arg("--verbose");
+    }
+    command.run_checked("building the retained 3.5.0 handoff helper")?;
+    let name = format!(
+        "{helper}{}",
+        if triple.contains("windows") {
+            ".exe"
+        } else {
+            ""
+        }
+    );
+    let built = build_dir(triple, profile).join(&name);
+    if triple.contains("windows") || triple.contains("apple") {
+        anyhow::ensure!(
+            crate::check_static_link::check_static_link(&built)?,
+            "the handoff helper has dependencies outside the operating system"
+        );
+    }
+    let expected = build_dir(target, profile).join(&name);
+    if built != expected {
+        fs::create_dir_all(expected.parent().context("helper build directory")?)?;
+        fs::copy(&built, &expected).context("publishing native-target handoff helper")?;
+    }
+    Ok(())
+}
+
 /// Run cargo builds for a single target triple.
 fn build_cargo(
     workspace_root: &Path,
@@ -129,6 +188,7 @@ fn build_cargo(
     config: &BuildConfig,
     verbose: bool,
 ) -> Result<()> {
+    build_handoff_cargo(workspace_root, target_triple, profile, verbose)?;
     build_gui_cargo(workspace_root, target_triple, profile, config, verbose)
 }
 
@@ -249,6 +309,16 @@ fn build_universal_macos(
     let out_bin = out_dir.join(GUI_BINARY_NAME);
 
     lipo_create(&[&x86_bin, &arm_bin], &out_bin)?;
+
+    let config = crate::alcomd3_config::Alcomd3Config::load_from_workspace(workspace_root)?;
+    let helper = &config.v4_handoff.runner_binary;
+    lipo_create(
+        &[
+            &build_dir("x86_64-apple-darwin", profile).join(helper),
+            &build_dir("aarch64-apple-darwin", profile).join(helper),
+        ],
+        &out_dir.join(helper),
+    )?;
 
     println!("created universal binary: {}", out_bin.display());
     Ok(())

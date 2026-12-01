@@ -56,6 +56,7 @@ impl crate::Command for Command {
             check_worktree_clean(&ctx)?;
         }
 
+        crate::release_pair::prepare_record(&ctx.workspace_root, self.dry_run)?;
         update_workspace_version(&ctx, self.dry_run)?;
         refresh_cargo_lockfile(&runner, &ctx)?;
         update_npm_package(&runner, &ctx, "vrc-get-gui")?;

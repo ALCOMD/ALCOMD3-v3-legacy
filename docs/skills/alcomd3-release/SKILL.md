@@ -51,7 +51,7 @@ Draft 创建成功不等于发布完成。定时 `Full-chain desktop smoke` 的�
   公开 Git tag、GitHub Release、changelog 已发布版本条目与 updater metadata 都是历史记录，
   不为后续版本改写；当前分支不保留独立的按版本发布说明文件。
 - updater JSON 只能在对应 GitHub Release 已公开且全部验证通过后更新。
-- stable 只更新 stable JSON；beta 只更新 beta JSON。
+- 当前 3.5.0 交接准备版使用同一 stable Release 与签名资产同时更新 stable/beta JSON；两个目标独立验签、校验版本推进后要求字节相同，并以一笔签名提交原子更新。其他版本不得复用此跨频道路由，旧 feed 不提供 v4 桥接资产。
 - 平台固有技术差异只约束构建与验证，不派生平台专属的用户文案：
     - Windows 安装器升级参数的内容与顺序保持不变；
     - macOS 按 `alcomd3.config.json` 的 `macosAdHocSigning` 使用固定 identity `-`，不提供
@@ -102,6 +102,18 @@ GitHub 仓库必须配置：
 macOS ad-hoc 签名不使用 Apple 账号、证书或 Apple Secrets，签名命令与 workflow 也不提供
 相应参数或环境变量入口。Updater 私钥仅进入统一汇总 job；macOS build job 不读取 updater
 私钥。
+
+## 3.5.0 配对来源与 helper
+
+准备源码前明确设置 `ALCOMD_V4_SOURCE_SHA`，只接受完整的、已签名且 clean 的 v4 commit。
+`release-prepare` 将其固定到 `release-metadata/v4-source.json`，该文件属于源码发布提交。
+正式分片、聚合清单与发布核对均绑定该来源。Hosted 使用 GitHub 精确 commit 的验签证据；
+本地使用用户已配置 Git trust。失败时停止，不换用 branch/latest 或生成签名配置。
+细节见 `docs/RELEASE.md` 的 3.5.0 handoff build inputs。
+
+一次性交接 helper 必须随三平台签名产品同源构建、同包安装。Windows helper 使用静态 CRT，
+macOS helper 纳入现有嵌套可执行文件签名顺序，AppImage/DEB 放在 GUI 同目录。普通 v3 自更新
+仍遵守现有包管理器边界；显式 v4 交接独立处理。无可用交接声明时继续使用 v3，不修改来源资料。
 
 ## 1. 选择版本和 channel
 

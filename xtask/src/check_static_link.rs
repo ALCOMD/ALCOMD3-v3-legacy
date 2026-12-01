@@ -152,6 +152,14 @@ fn process_pe_64(binary: &[u8]) -> Result<bool> {
             | b"combase.dll" // since Windows 8 / Server 2012
             | b"shlwapi.dll" // since Windows 98
             | b"api-ms-win-core-synch-l1-2-0.dll" // since Windows 8 / Server 2012
+            // Windows APIs used by the retained handoff helper; Microsoft Learn's
+            // API Requirements identify each as an operating-system DLL.
+            | b"pdh.dll" // Performance Data Helper (pdh.h)
+            | b"psapi.dll" // Process Status API (psapi.h)
+            | b"powrprof.dll" // Power management (powersetting.h)
+            | b"oleaut32.dll" // OLE Automation (oleauto.h)
+            | b"user32.dll" // Windows and messages (winuser.h)
+            | b"msi.dll" // Windows Installer (msi.h)
             => {
                 println!(
                     "system dll: {}",

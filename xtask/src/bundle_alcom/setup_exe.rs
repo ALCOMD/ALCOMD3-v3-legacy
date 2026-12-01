@@ -145,6 +145,12 @@ fn build_inno_setup_installer(
     let webview2 = runner.path(webview2_bootstrapper);
     let license = runner.path(&ctx.workspace_root.join("LICENSE"));
     let app_path = runner.path(&ctx.binary_path());
+    let helper_path = ctx.handoff_binary_path();
+    anyhow::ensure!(
+        crate::check_static_link::check_static_link(&helper_path)?,
+        "the retained handoff helper must use only operating-system DLLs"
+    );
+    let helper_path = runner.path(&helper_path);
     let version = ctx.version();
     // Inno Setup escapes a literal opening brace by doubling it in AppId.
     let windows_app_id = format!("{{{}", ctx.windows_app_id());
@@ -161,6 +167,8 @@ fn build_inno_setup_installer(
             windows_version_info_version()
         ))
         .arg(format!("-DApplicationPath={app_path}"))
+        .arg(format!("-DHandoffPath={helper_path}"))
+        .arg(format!("-DHandoffBinaryName={}", ctx.handoff_binary_name()))
         .arg(format!("-DWindowsAppId={windows_app_id}"))
         .arg(format!("-DWindowsAumid={}", ctx.windows_aumid()))
         .arg(format!(

@@ -17,6 +17,7 @@ pub struct Alcomd3Config {
     pub repository: String,
     pub website_repository: String,
     pub updater_api: UpdaterApi,
+    pub v4_handoff: HandoffConfig,
     pub tauri_identifier: String,
     pub legacy_tauri_identifier: String,
     pub windows_app_id: String,
@@ -32,6 +33,12 @@ pub struct Alcomd3Config {
     pub updater_manifests: UpdaterManifests,
     pub release_automation: ReleaseAutomation,
     pub template_association: TemplateAssociation,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HandoffConfig {
+    pub runner_binary: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -188,6 +195,15 @@ impl Alcomd3Config {
     }
 
     fn validate(&self) -> Result<()> {
+        if self.v4_handoff.runner_binary.is_empty()
+            || !self
+                .v4_handoff
+                .runner_binary
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
+        {
+            bail!("v4Handoff.runnerBinary must be a plain executable name");
+        }
         ensure_non_empty("productName", &self.product_name)?;
         ensure_non_empty("mainBinaryName", &self.main_binary_name)?;
         ensure_non_empty("packageName", &self.package_name)?;

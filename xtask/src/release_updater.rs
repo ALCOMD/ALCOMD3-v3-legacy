@@ -24,6 +24,10 @@ pub struct Command {
     #[arg(long, value_enum, default_value_t = ReleaseChannel::Stable)]
     channel: ReleaseChannel,
 
+    /// Destination feed; 3.5.0 stable may also populate beta with the identical signed release.
+    #[arg(long, value_enum)]
+    destination_channel: Option<ReleaseChannel>,
+
     /// GitHub repository in OWNER/REPO form.
     #[arg(long, default_value_t = default_repo())]
     repo: String,
@@ -63,6 +67,7 @@ pub struct Command {
 
 impl crate::Command for Command {
     fn run(self) -> Result<i32> {
+        let selected_site_base_url = self.site_base_url.clone();
         let mut ctx = ReleaseContext::new(
             self.version,
             self.channel,
@@ -70,6 +75,13 @@ impl crate::Command for Command {
             Some(self.site_base_url),
             Some(self.target),
         )?;
+        let destination = self.destination_channel.unwrap_or(self.channel);
+        validate_feed_route(&ctx.version, ctx.channel, destination)?;
+        ctx.updater_endpoint = destination.updater_endpoint(&ctx.config, &selected_site_base_url);
+        ctx.updater_json = ctx.config.workspace_path(
+            &destination.updater_manifest(&ctx.config).output_path,
+            &ctx.workspace_root,
+        );
         if let Some(output) = self.output {
             ctx.updater_json = if output.is_absolute() {
                 output
@@ -162,6 +174,22 @@ impl crate::Command for Command {
 
         Ok(0)
     }
+}
+
+fn validate_feed_route(
+    version: &str,
+    release: ReleaseChannel,
+    destination: ReleaseChannel,
+) -> Result<()> {
+    anyhow::ensure!(
+        version == "3.5.0" && release == ReleaseChannel::Stable,
+        "the retained v3 update feeds only publish the stable 3.5.0 entry release"
+    );
+    anyhow::ensure!(
+        matches!(destination, ReleaseChannel::Stable | ReleaseChannel::Beta),
+        "unsupported v3 entry feed"
+    );
+    Ok(())
 }
 
 fn download_public_release_assets(runner: &CmdRunner, ctx: &ReleaseContext) -> Result<()> {
@@ -392,6 +420,39 @@ where
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn entry_release_targets_both_feeds_without_turning_it_into_a_beta_release() {
+        for destination in [
+            crate::release_common::ReleaseChannel::Stable,
+            crate::release_common::ReleaseChannel::Beta,
+        ] {
+            super::validate_feed_route(
+                "3.5.0",
+                crate::release_common::ReleaseChannel::Stable,
+                destination,
+            )
+            .unwrap();
+        }
+        for version in ["3.4.0", "3.5.0-beta.1", "4.0.0"] {
+            assert!(
+                super::validate_feed_route(
+                    version,
+                    crate::release_common::ReleaseChannel::Stable,
+                    crate::release_common::ReleaseChannel::Stable
+                )
+                .is_err()
+            );
+        }
+        assert!(
+            super::validate_feed_route(
+                "3.5.0",
+                crate::release_common::ReleaseChannel::Beta,
+                crate::release_common::ReleaseChannel::Beta
+            )
+            .is_err()
+        );
+    }
+
     use super::{
         download_public_release_assets_command, generate_updater_json_command,
         release_updater_notes_command, retry_public_check, validate_release_tag_source_versions,

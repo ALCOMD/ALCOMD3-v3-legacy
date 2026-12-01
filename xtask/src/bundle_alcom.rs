@@ -231,6 +231,22 @@ impl<'a> BundleContext<'a> {
         &self.config.main_binary_name
     }
 
+    pub fn handoff_binary_name(&self) -> &str {
+        &self.config.v4_handoff.runner_binary
+    }
+
+    pub fn handoff_binary_path(&self) -> PathBuf {
+        self.build_dir.join(format!(
+            "{}{}",
+            self.handoff_binary_name(),
+            if self.target_tuple.contains("windows") {
+                ".exe"
+            } else {
+                ""
+            }
+        ))
+    }
+
     /// The lower-case package and Linux desktop identifier.
     pub fn package_name(&self) -> &str {
         &self.config.package_name

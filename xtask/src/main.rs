@@ -9,6 +9,7 @@ mod generate_alcom_updater_key;
 mod release_assemble;
 mod release_assets;
 mod release_build;
+mod release_pair;
 mod release_common;
 mod release_preflight;
 mod release_prepare;

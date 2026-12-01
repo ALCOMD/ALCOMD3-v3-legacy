@@ -155,6 +155,7 @@ struct ReleaseBuildShard {
     version: String,
     channel: String,
     source_sha: String,
+    paired_v4_source_sha: String,
     platform: String,
     target: String,
     macos_ad_hoc_signed: bool,
@@ -187,6 +188,7 @@ struct ReleaseBuildManifest {
     version: String,
     channel: String,
     source_sha: String,
+    paired_v4_source_sha: String,
     signature_purpose: String,
     platforms: Vec<ManifestPlatform>,
     assets: Vec<ManifestAsset>,
@@ -196,6 +198,7 @@ pub struct ReleaseManifestPaths<'a> {
     pub version: &'a str,
     pub channel: ReleaseChannel,
     pub source_sha: &'a str,
+    pub paired_v4_source_sha: &'a str,
     pub artifact_dir: &'a Path,
     pub shard_dir: &'a Path,
     pub manifest_path: &'a Path,
@@ -206,6 +209,7 @@ pub fn write_release_build_shard(
     paths: &ReleaseManifestPaths<'_>,
 ) -> Result<PathBuf> {
     validate_full_git_sha(paths.source_sha)?;
+    validate_full_git_sha(paths.paired_v4_source_sha)?;
     let assets = platform
         .unsigned_assets()
         .into_iter()
@@ -216,6 +220,7 @@ pub fn write_release_build_shard(
         version: paths.version.to_string(),
         channel: paths.channel.to_string(),
         source_sha: paths.source_sha.to_string(),
+        paired_v4_source_sha: paths.paired_v4_source_sha.to_string(),
         platform: platform.key.clone(),
         target: platform.target.clone(),
         macos_ad_hoc_signed: platform.macos_ad_hoc_signed,
@@ -234,6 +239,7 @@ pub fn assemble_release_build_manifest(
     paths: &ReleaseManifestPaths<'_>,
 ) -> Result<()> {
     validate_full_git_sha(paths.source_sha)?;
+    validate_full_git_sha(paths.paired_v4_source_sha)?;
     let mut recorded_unsigned = load_and_verify_release_build_shards(platforms, paths)?;
     let mut assets = Vec::new();
     for platform in platforms {
@@ -265,6 +271,7 @@ pub fn assemble_release_build_manifest(
         version: paths.version.to_string(),
         channel: paths.channel.to_string(),
         source_sha: paths.source_sha.to_string(),
+        paired_v4_source_sha: paths.paired_v4_source_sha.to_string(),
         signature_purpose: UpdaterSignaturePurpose::Release.to_string(),
         platforms: platforms.iter().map(manifest_platform).collect(),
         assets,
@@ -292,6 +299,7 @@ fn load_and_verify_release_build_shards(
     paths: &ReleaseManifestPaths<'_>,
 ) -> Result<HashMap<String, ManifestAsset>> {
     validate_full_git_sha(paths.source_sha)?;
+    validate_full_git_sha(paths.paired_v4_source_sha)?;
     let mut recorded_unsigned = HashMap::new();
     for platform in platforms {
         let shard_path = paths.shard_dir.join(format!("{}.json", platform.key));
@@ -356,6 +364,7 @@ pub fn verify_release_build_manifest(
     paths: &ReleaseManifestPaths<'_>,
 ) -> Result<()> {
     validate_full_git_sha(paths.source_sha)?;
+    validate_full_git_sha(paths.paired_v4_source_sha)?;
     let source = fs::read_to_string(paths.manifest_path).with_context(|| {
         format!(
             "reading release build manifest: {}",
@@ -372,6 +381,9 @@ pub fn verify_release_build_manifest(
         || manifest.version != paths.version
         || manifest.channel != paths.channel.to_string()
         || !manifest.source_sha.eq_ignore_ascii_case(paths.source_sha)
+        || !manifest
+            .paired_v4_source_sha
+            .eq_ignore_ascii_case(paths.paired_v4_source_sha)
         || manifest.signature_purpose != UpdaterSignaturePurpose::Release.to_string()
     {
         bail!("release build manifest metadata does not match the requested release");
@@ -419,6 +431,9 @@ fn validate_shard(
         || shard.version != paths.version
         || shard.channel != paths.channel.to_string()
         || !shard.source_sha.eq_ignore_ascii_case(paths.source_sha)
+        || !shard
+            .paired_v4_source_sha
+            .eq_ignore_ascii_case(paths.paired_v4_source_sha)
         || shard.platform != platform.key
         || shard.target != platform.target
         || shard.macos_ad_hoc_signed != platform.macos_ad_hoc_signed
@@ -634,6 +649,7 @@ mod tests {
             version: "2.2.0",
             channel: ReleaseChannel::Stable,
             source_sha: "0123456789abcdef0123456789abcdef01234567",
+            paired_v4_source_sha: "89abcdef0123456789abcdef0123456789abcdef",
             artifact_dir: &artifact_dir,
             shard_dir: &shard_dir,
             manifest_path: &manifest_path,
@@ -656,6 +672,16 @@ mod tests {
         let original_windows_shard = fs::read_to_string(&windows_shard_path).unwrap();
         let shard: serde_json::Value = serde_json::from_str(&original_windows_shard).unwrap();
         assert_eq!(shard["schemaVersion"], 4);
+        assert_eq!(shard["pairedV4SourceSha"], paths.paired_v4_source_sha);
+        let mut wrong_pair = shard.clone();
+        wrong_pair["pairedV4SourceSha"] = serde_json::json!("0".repeat(40));
+        fs::write(
+            &windows_shard_path,
+            serde_json::to_vec(&wrong_pair).unwrap(),
+        )
+        .unwrap();
+        assert!(verify_release_build_shards(&platforms, &paths).is_err());
+        fs::write(&windows_shard_path, &original_windows_shard).unwrap();
         assert_eq!(shard["assets"][0]["updateMode"], "self-updater");
 
         for (field, value) in [

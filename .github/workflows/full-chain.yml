@@ -13,6 +13,8 @@ on:
             - .github/workflows/release-draft.yml
             - .github/workflows/release-updater.yml
             - alcomd3-app-paths/**
+            - alcomd3-handoff/**
+            - .github/scripts/checkout-v4-pair.ps1
             - vrc-get-gui/**
             - vrc-get-vpm/**
             - xtask/**
@@ -37,6 +39,8 @@ on:
             - .github/workflows/release-draft.yml
             - .github/workflows/release-updater.yml
             - alcomd3-app-paths/**
+            - alcomd3-handoff/**
+            - .github/scripts/checkout-v4-pair.ps1
             - vrc-get-gui/**
             - vrc-get-vpm/**
             - xtask/**
@@ -57,6 +61,9 @@ concurrency:
     group: full-chain-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
+env:
+    ALCOMD_V4_SOURCE_SHA: ${{ vars.ALCOMD_V4_SOURCE_SHA }}
+
 jobs:
     windows:
         name: Windows desktop, installer, and upgrade
@@ -71,6 +78,12 @@ jobs:
               uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
               with:
                   persist-credentials: false
+
+            - name: Checkout and verify exact paired v4 source
+              shell: pwsh
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: ./.github/scripts/checkout-v4-pair.ps1
 
             - name: Set up Node.js 24
               uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -325,6 +338,12 @@ jobs:
               with:
                   persist-credentials: false
 
+            - name: Checkout and verify exact paired v4 source
+              shell: pwsh
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: ./.github/scripts/checkout-v4-pair.ps1
+
             - name: Set up Node.js 24
               uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
               with:
@@ -529,6 +548,12 @@ jobs:
               uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
               with:
                   persist-credentials: false
+
+            - name: Checkout and verify exact paired v4 source
+              shell: pwsh
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: ./.github/scripts/checkout-v4-pair.ps1
 
             - name: Install Linux desktop dependencies
               shell: bash

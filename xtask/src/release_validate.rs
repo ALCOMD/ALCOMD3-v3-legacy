@@ -52,6 +52,8 @@ struct PackageJson {
 }
 
 pub fn ensure_release_source_ready(ctx: &ReleaseContext) -> Result<()> {
+    let paired = crate::release_pair::expected_source_sha(&ctx.workspace_root, false)?;
+    crate::release_pair::verify_source(&ctx.workspace_root, &paired)?;
     ensure_release_source_versions_ready(ctx)?;
     ensure_changelog_ready(ctx)?;
     crate::alcom_updater_json::validate_updater_notes_file(&ctx.updater_notes())?;

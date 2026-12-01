@@ -99,6 +99,10 @@ fn prepare_appdir(ctx: &BundleContext<'_>, appdir: &Path) -> Result<()> {
     fs::copy(ctx.binary_path(), &bin_dst).context("copying binary to AppDir")?;
     make_executable(&bin_dst)?;
 
+    let helper = bin_dir.join(ctx.handoff_binary_name());
+    fs::copy(ctx.handoff_binary_path(), &helper).context("copying handoff helper to AppDir")?;
+    make_executable(&helper)?;
+
     // AppRun (wrapper that executes the binary)
     let apprun_path = appdir.join("AppRun");
     fs::write(
@@ -137,12 +141,13 @@ pub fn prepare_system_libraries(ctx: &BundleContext<'_>, appimage_root: &Path) -
 
     let system_packages = list_deps::collect_system_packages()?;
     let mut lib_names = Vec::new();
-    let binary_path = ctx.binary_path();
-    for lib_name in list_deps::collect_dependency_libraries(&binary_path)
-        .with_context(|| format!("collecting dependencies from {}", binary_path.display()))?
-    {
-        if !lib_names.contains(&lib_name) {
-            lib_names.push(lib_name);
+    for binary_path in [ctx.binary_path(), ctx.handoff_binary_path()] {
+        for lib_name in list_deps::collect_dependency_libraries(&binary_path)
+            .with_context(|| format!("collecting dependencies from {}", binary_path.display()))?
+        {
+            if !lib_names.contains(&lib_name) {
+                lib_names.push(lib_name);
+            }
         }
     }
 

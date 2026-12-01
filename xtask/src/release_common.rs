@@ -600,6 +600,40 @@ fn validate_changelog_format(
         .map(|_| ())
 }
 
+/// Published history retains the repository URL that was true at publication.
+/// The current target and Unreleased links still require the configured repository exactly.
+fn historical_changelog_repository<'a>(
+    line: &'a str,
+    prefix: &str,
+    current_repo: &'a str,
+) -> Result<&'a str> {
+    let url = line
+        .strip_prefix(prefix)
+        .context("historical changelog link is malformed")?;
+    let path = url
+        .strip_prefix("https://github.com/")
+        .context("historical changelog host must be HTTPS github.com")?;
+    let (owner, rest) = path
+        .split_once('/')
+        .context("historical changelog repository is missing")?;
+    let (name, _) = rest
+        .split_once('/')
+        .context("historical changelog comparison is missing")?;
+    let expected_owner = current_repo
+        .split_once('/')
+        .context("current repository is malformed")?
+        .0;
+    if !owner.eq_ignore_ascii_case(expected_owner)
+        || name.is_empty()
+        || !name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
+    {
+        bail!("historical changelog repository must belong to the configured owner");
+    }
+    Ok(&path[..owner.len() + 1 + name.len()])
+}
+
 fn validate_changelog_format_with_title(
     version: &str,
     channel: ReleaseChannel,
@@ -788,17 +822,30 @@ fn validate_changelog_format_with_title(
                 .find(|(_, candidate, _)| candidate.pre.is_empty()),
             ReleaseChannel::Beta => releases.get(release_index + 1),
         };
-        let expected_release_link = match previous_version {
-            Some((previous_version, _, _)) => format!(
-                "[{release}]: https://github.com/{repo}/compare/v{previous_version}...v{release}"
-            ),
-            None => format!("[{release}]: https://github.com/{repo}/releases/tag/v{release}"),
-        };
         let release_link_prefix = format!("[{release}]: ");
         let release_links = lines
             .iter()
             .filter(|line| line.starts_with(&release_link_prefix))
             .collect::<Vec<_>>();
+        if release_links.len() != 1 {
+            bail!(
+                "changelog release {release} must use exactly one correct {release_channel} comparison baseline"
+            );
+        }
+        let historical = parsed < &Version::parse(version)?;
+        let release_repo = if historical {
+            historical_changelog_repository(release_links[0], &release_link_prefix, repo)?
+        } else {
+            repo
+        };
+        let expected_release_link = match previous_version {
+            Some((previous_version, _, _)) => format!(
+                "[{release}]: https://github.com/{release_repo}/compare/v{previous_version}...v{release}"
+            ),
+            None => {
+                format!("[{release}]: https://github.com/{release_repo}/releases/tag/v{release}")
+            }
+        };
         if release_links.len() != 1 || *release_links[0] != expected_release_link.as_str() {
             bail!(
                 "changelog release {release} must use the correct {release_channel} comparison baseline: {expected_release_link}"
@@ -1321,6 +1368,9 @@ All notable changes to this project will be documented in this file.
     #[test]
     fn repository_changelog_matches_current_workspace_release() {
         let version = env!("CARGO_PKG_VERSION");
+        let repository = crate::alcomd3_config::Alcomd3Config::load()
+            .unwrap()
+            .repository;
         let parsed = semver::Version::parse(version).unwrap();
         let channel = if parsed.pre.is_empty() {
             ReleaseChannel::Stable
@@ -1331,7 +1381,7 @@ All notable changes to this project will be documented in this file.
         let canonical = validate_changelog_format_with_title(
             version,
             channel,
-            "ALCOMD/ALCOMD",
+            &repository,
             include_str!("../../CHANGELOG.md"),
             "# Changelog",
         )
@@ -1339,7 +1389,7 @@ All notable changes to this project will be documented in this file.
         let japanese = validate_changelog_format_with_title(
             version,
             channel,
-            "ALCOMD/ALCOMD",
+            &repository,
             include_str!("../../CHANGELOG/CHANGELOG.ja.md"),
             "# 変更履歴",
         )
@@ -1347,7 +1397,7 @@ All notable changes to this project will be documented in this file.
         let simplified_chinese = validate_changelog_format_with_title(
             version,
             channel,
-            "ALCOMD/ALCOMD",
+            &repository,
             include_str!("../../CHANGELOG/CHANGELOG.zh-CN.md"),
             "# 更新日志",
         )
@@ -1449,6 +1499,42 @@ All notable changes to this project will be documented in this file.
         .unwrap_err();
 
         assert!(error.to_string().contains("beta comparison baseline"));
+    }
+
+    #[test]
+    fn repository_rename_preserves_only_exact_historical_baselines() {
+        let original = stable_comparison_changelog();
+        let renamed = original
+            .replace(
+                "[Unreleased]: https://github.com/ALCOMD3/ALCOMD3/",
+                "[Unreleased]: https://github.com/ALCOMD3/Renamed/",
+            )
+            .replace(
+                "[3.1.0]: https://github.com/ALCOMD3/ALCOMD3/",
+                "[3.1.0]: https://github.com/ALCOMD3/Renamed/",
+            );
+        validate_changelog_format("3.1.0", ReleaseChannel::Stable, "ALCOMD3/Renamed", &renamed)
+            .unwrap();
+        for replacement in [
+            "http://github.com/ALCOMD3/ALCOMD3/",
+            "https://github.com.evil/ALCOMD3/ALCOMD3/",
+            "https://github.com/OtherOwner/ALCOMD3/",
+        ] {
+            let bad = renamed.replace("https://github.com/ALCOMD3/ALCOMD3/", replacement);
+            assert!(
+                validate_changelog_format("3.1.0", ReleaseChannel::Stable, "ALCOMD3/Renamed", &bad)
+                    .is_err()
+            );
+        }
+        assert!(
+            validate_changelog_format(
+                "3.1.0",
+                ReleaseChannel::Stable,
+                "ALCOMD3/Renamed",
+                &original
+            )
+            .is_err()
+        );
     }
 
     #[test]

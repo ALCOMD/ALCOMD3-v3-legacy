@@ -92,6 +92,10 @@ impl crate::Command for Command {
                     version: &ctx.version,
                     channel: ctx.channel,
                     source_sha,
+                    paired_v4_source_sha: &crate::release_pair::expected_source_sha(
+                        &ctx.workspace_root,
+                        false,
+                    )?,
                     artifact_dir: &artifact_dir,
                     shard_dir: &shard_dir,
                     manifest_path: &manifest_path,

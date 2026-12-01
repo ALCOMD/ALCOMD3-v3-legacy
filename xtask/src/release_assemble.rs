@@ -62,16 +62,20 @@ impl crate::Command for Command {
         let artifact_dir = ctx.artifact_dir();
         let shard_dir = ctx.release_build_shard_dir();
         let manifest_path = ctx.release_build_manifest();
+        let paired_v4_source_sha =
+            crate::release_pair::expected_source_sha(&ctx.workspace_root, self.dry_run)?;
         let paths = ReleaseManifestPaths {
             version: &ctx.version,
             channel: ctx.channel,
             source_sha: &self.source_sha,
+            paired_v4_source_sha: &paired_v4_source_sha,
             artifact_dir: &artifact_dir,
             shard_dir: &shard_dir,
             manifest_path: &manifest_path,
         };
 
         if !self.dry_run {
+            crate::release_pair::verify_source(&ctx.workspace_root, &paired_v4_source_sha)?;
             validate_full_git_sha(&self.source_sha)?;
             check_worktree_clean(&ctx)?;
             crate::release_validate::ensure_release_source_ready(&ctx)?;

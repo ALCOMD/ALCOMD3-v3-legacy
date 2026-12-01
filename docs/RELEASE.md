@@ -41,6 +41,43 @@ The migration baseline is resolved only from the configured repository. If
 `legacyWindowsMigrationReleaseTag` is absent from a fresh repository, smoke runs
 without a previous installer and never consults another repository.
 
+### 3.5.0 handoff build inputs
+
+3.5.0 retains the v3 product identity and data format. Its signed packages also contain
+the one-time handoff helper. The helper is built with the same target and version as
+the GUI. Windows builds require a static CRT and reject DLL dependencies outside the
+operating-system allowlist; macOS bundles place the helper in `Contents/MacOS`, where
+the existing inside-out ad-hoc signing pass signs it before the main application.
+AppImage and DEB layouts include the helper beside the installed GUI. The GUI retains
+the helper in private transaction storage before exiting, so an AppImage unmount or
+source uninstall cannot remove a running handoff's code.
+
+The handoff uses current v4 libraries through the paired `../ALCOMD` source checkout.
+Before preparing release sources, set `ALCOMD_V4_SOURCE_SHA` to one exact signed,
+clean v4 commit. `release-prepare` verifies it and records
+`release-metadata/v4-source.json`; include that record in the source release commit.
+Every official shard, assembly and publication verifies and records the same v4 SHA.
+Local release tooling uses configured Git commit trust. Hosted jobs fetch only that
+exact SHA and require GitHub's commit verification to report `verified: true` and
+`reason: valid`; API errors fail the gate. No signing keys or trust files are created.
+Engineering Full-chain jobs select their exact pair through `ALCOMD_V4_SOURCE_SHA`;
+a missing selection fails before compilation. The Draft input `v4_source_sha` must
+match the source-recorded pair. No branch or mutable latest ref is accepted.
+
+The retained v3 feeds publish the stable **3.5.0** entry release only. For this release,
+`release-updater --channel stable --destination-channel beta` verifies the same stable
+Release and release-purpose signatures while selecting the beta destination. The
+publication workflow generates and validates both destinations, requires identical
+metadata bytes, and commits both files together. Each destination still rejects
+version rollback and conflicting same-version metadata. The metadata commit must be
+signed with an already configured signer; no unsigned fallback is allowed.
+Other releases cannot use this cross-channel route, and v4 handoff assets are never
+published to these retained v3 feeds. The independent v4 handoff declaration remains
+closed until its signed assets and applicable native platform acceptance are ready.
+
+These are local source and workflow changes. Running publication, pushing commits,
+changing real endpoints, or changing signing material requires explicit authorization.
+
 ### Agent execution semantics
 
 An explicit audit request stays read-only. An explicit release request is an
@@ -77,7 +114,7 @@ Use exactly one channel.
 | Stable | `3.0.0` | normal release | Metadata repository `public/api/gui/tauri-updater.json` |
 | Beta | `3.1.0-beta.1` | prerelease | Metadata repository `public/api/gui/tauri-updater-beta.json` |
 
-The first visible release in this repository is `3.0.0`.
+The first visible release in this repository is `3.0.0`. Historical changelog URLs retain the repository name that was true when published; current release and Unreleased links use the actual renamed source repository.
 
 Set variables in PowerShell:
 

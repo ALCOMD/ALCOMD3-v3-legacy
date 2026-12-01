@@ -105,6 +105,17 @@ impl crate::Command for Command {
             None
         };
 
+        let paired_v4_source_sha = if produces_release_artifacts {
+            let source =
+                crate::release_pair::expected_source_sha(&ctx.workspace_root, self.dry_run)?;
+            if !self.dry_run {
+                crate::release_pair::verify_source(&ctx.workspace_root, &source)?;
+            }
+            Some(source)
+        } else {
+            None
+        };
+
         if !self.skip_validation {
             run_validation(&runner, &ctx)?;
         }
@@ -117,6 +128,14 @@ impl crate::Command for Command {
         };
         copy_platform_assets(&platform, &artifact_dir, self.dry_run)?;
         if let Some(source_sha) = release_source_sha.as_deref() {
+            if !self.dry_run {
+                crate::release_pair::verify_source(
+                    &ctx.workspace_root,
+                    paired_v4_source_sha
+                        .as_deref()
+                        .context("paired v4 source was not selected")?,
+                )?;
+            }
             let shard_dir = ctx.release_build_shard_dir();
             let manifest_path = ctx.release_build_manifest();
             write_release_build_shard(
@@ -125,6 +144,9 @@ impl crate::Command for Command {
                     version: &ctx.version,
                     channel: ctx.channel,
                     source_sha,
+                    paired_v4_source_sha: paired_v4_source_sha
+                        .as_deref()
+                        .context("paired v4 source was not selected")?,
                     artifact_dir: &artifact_dir,
                     shard_dir: &shard_dir,
                     manifest_path: &manifest_path,

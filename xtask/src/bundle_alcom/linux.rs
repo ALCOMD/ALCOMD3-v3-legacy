@@ -71,6 +71,12 @@ pub fn create_install_build_root_impl(
         &mut fs::File::open(ctx.binary_path()).context("opening executable")?,
     )?;
 
+    fs.create_file(
+        0o755,
+        &usr_bin.join(ctx.handoff_binary_name()),
+        &mut fs::File::open(ctx.handoff_binary_path()).context("opening handoff helper")?,
+    )?;
+
     let usr_share = usr.join("share");
     fs.create_dir(&usr_share)?;
 

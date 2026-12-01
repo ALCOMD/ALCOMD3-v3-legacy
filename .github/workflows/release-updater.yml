@@ -70,6 +70,12 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
 
+            - name: Checkout and verify release-recorded paired v4 source
+              shell: pwsh
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: ./.github/scripts/checkout-v4-pair.ps1 -RequireRecordedPair
+
             - name: Set up pinned Rust toolchain
               shell: pwsh
               run: |
@@ -106,17 +112,25 @@ jobs:
                   if ($websiteRepository -notmatch '^[0-9A-Za-z_.-]+/[0-9A-Za-z_.-]+$') {
                       throw "websiteRepository must use OWNER/REPOSITORY format"
                   }
-                  $manifest = $config.updaterManifests.PSObject.Properties[$env:CHANNEL].Value
-                  if ($null -eq $manifest) {
-                      throw "Updater manifest is not configured for channel $env:CHANNEL"
+                  $channels = @($env:CHANNEL)
+                  if ($env:VERSION -eq "3.5.0" -and $env:CHANNEL -eq "stable") {
+                      $channels += "beta"
                   }
-                  $relativeTarget = [string] $manifest.repositoryPath
-                  if (
-                      [string]::IsNullOrWhiteSpace($relativeTarget) -or
-                      [IO.Path]::IsPathRooted($relativeTarget) -or
-                      $relativeTarget.Replace('\', '/').Split('/') -contains '..'
-                  ) {
-                      throw "Updater repositoryPath must be a safe relative path"
+                  $destinations = @()
+                  foreach ($channel in $channels) {
+                      $manifest = $config.updaterManifests.PSObject.Properties[$channel].Value
+                      if ($null -eq $manifest) {
+                          throw "Updater manifest is not configured for channel $channel"
+                      }
+                      $relativeTarget = [string] $manifest.repositoryPath
+                      if (
+                          [string]::IsNullOrWhiteSpace($relativeTarget) -or
+                          [IO.Path]::IsPathRooted($relativeTarget) -or
+                          $relativeTarget.Replace([char]92, '/').Split('/') -contains '..'
+                      ) {
+                          throw "Updater repositoryPath must be a safe relative path"
+                      }
+                      $destinations += @{ channel = $channel; relativePath = $relativeTarget }
                   }
 
                   $sshDirectory = Join-Path $env:RUNNER_TEMP 'alcomd3-website-ssh'
@@ -138,25 +152,32 @@ jobs:
                           exit $LASTEXITCODE
                       }
 
-                      $targetManifest = Join-Path $websiteDirectory $relativeTarget.Replace('/', [IO.Path]::DirectorySeparatorChar)
-                      New-Item -ItemType Directory -Path (Split-Path -Parent $targetManifest) -Force | Out-Null
-
-                      & $env:XTASK_PATH release-updater `
-                          --version $env:VERSION `
-                          --channel $env:CHANNEL `
-                          --source-sha $env:RELEASE_SOURCE_SHA `
-                          --output $targetManifest
-                      if ($LASTEXITCODE -ne 0) {
-                          exit $LASTEXITCODE
+                      $generated = @()
+                      foreach ($destination in $destinations) {
+                          $targetManifest = Join-Path $websiteDirectory $destination.relativePath.Replace('/', [IO.Path]::DirectorySeparatorChar)
+                          New-Item -ItemType Directory -Path (Split-Path -Parent $targetManifest) -Force | Out-Null
+                          & $env:XTASK_PATH release-updater `
+                              --version $env:VERSION `
+                              --channel $env:CHANNEL `
+                              --destination-channel $destination.channel `
+                              --source-sha $env:RELEASE_SOURCE_SHA `
+                              --output $targetManifest
+                          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                          $generated += @{ channel = $destination.channel; path = $targetManifest }
+                      }
+                      if ($generated.Count -gt 1) {
+                          $digests = @($generated | ForEach-Object { (Get-FileHash -LiteralPath $_.path -Algorithm SHA256).Hash } | Select-Object -Unique)
+                          if ($digests.Count -ne 1) { throw "The 3.5.0 entry feeds must contain identical verified metadata." }
                       }
 
                       git -C $websiteDirectory config user.name "github-actions[bot]"
                       git -C $websiteDirectory config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                      git -C $websiteDirectory add -- $relativeTarget
+                      $relativePaths = @($destinations | ForEach-Object { $_.relativePath })
+                      git -C $websiteDirectory add -- @relativePaths
                       git -C $websiteDirectory diff --cached --quiet
                       $diffExit = $LASTEXITCODE
                       if ($diffExit -eq 1) {
-                          git -C $websiteDirectory commit -m "release: publish ALCOMD3 $env:VERSION updater metadata"
+                          git -C $websiteDirectory commit -S -m "release: publish ALCOMD3 $env:VERSION updater metadata"
                           if ($LASTEXITCODE -ne 0) {
                               exit $LASTEXITCODE
                           }
@@ -174,7 +195,9 @@ jobs:
                       if ($LASTEXITCODE -ne 0) {
                           exit $LASTEXITCODE
                       }
-                      "manifest_path=$targetManifest" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+                      "manifest_path=$($generated[0].path)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+                      $manifestSet = ConvertTo-Json -InputObject @($generated) -Compress
+                      "manifests=$manifestSet" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
                       "metadata_changed=$changed" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
                       "repository_sha=$websiteSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
                   } finally {
@@ -184,19 +207,21 @@ jobs:
             - name: Verify public updater endpoint
               env:
                   GH_TOKEN: ${{ github.token }}
-                  UPDATER_MANIFEST_PATH: ${{ steps.publish_updater.outputs.manifest_path }}
+                  UPDATER_MANIFESTS: ${{ steps.publish_updater.outputs.manifests }}
               shell: pwsh
               run: |
-                  & $env:XTASK_PATH release-updater `
-                      --version $env:VERSION `
-                      --channel $env:CHANNEL `
-                      --source-sha $env:RELEASE_SOURCE_SHA `
-                      --output $env:UPDATER_MANIFEST_PATH `
-                      --check-public `
-                      --public-check-attempts 30 `
-                      --public-check-delay-seconds 20
-                  if ($LASTEXITCODE -ne 0) {
-                      exit $LASTEXITCODE
+                  $generated = @($env:UPDATER_MANIFESTS | ConvertFrom-Json)
+                  foreach ($destination in $generated) {
+                      & $env:XTASK_PATH release-updater `
+                          --version $env:VERSION `
+                          --channel $env:CHANNEL `
+                          --destination-channel $destination.channel `
+                          --source-sha $env:RELEASE_SOURCE_SHA `
+                          --output $destination.path `
+                          --check-public `
+                          --public-check-attempts 30 `
+                          --public-check-delay-seconds 20
+                      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                   }
 
             - name: Record updater publication summary
