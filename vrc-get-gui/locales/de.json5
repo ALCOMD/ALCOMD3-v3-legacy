@@ -1,5 +1,16 @@
 {
   "translation": {
+    "handoff:discord required": "Genehmigen Sie die signierte Discord-Erweiterung, um Ihre Einstellungen zu behalten.",
+    "handoff:discord unavailable": "Dieses Upgrade unterstützt Ihre vorhandenen Discord-Einstellungen noch nicht. Die aktuelle Version bleibt verfügbar.",
+    "handoff:discord": "Meine Discord-Einstellungen übertragen und diese signierte Discord-Erweiterung genehmigen",
+    "handoff:check": "Upgrade auf v4 prüfen",
+    "handoff:title": "Auf v4 aktualisieren",
+    "handoff:description": "Auf Version {{version}} aktualisieren. Die aktuelle Anwendung wird während der Datenübergabe geschlossen. Bei einem Installationsfehler bleiben die aktuelle Version und ihre Daten erhalten.",
+    "handoff:credentials": "Repository-Zugangsdaten in den Anmeldedatenspeicher dieses Kontos übertragen",
+    "handoff:confirm": "Upgrade starten",
+    "handoff:cancel": "Später",
+    "handoff:working": "Prüfen und vorbereiten…",
+    "handoff:no upgrade": "Das Upgrade auf v4 ist noch nicht verfügbar. Die aktuelle Version kann weiterhin verwendet werden.",
 // General
     "settings:langName": "Deutsch",
 

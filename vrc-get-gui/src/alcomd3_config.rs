@@ -14,6 +14,7 @@ struct Alcomd3Config {
     windows_app_id: String,
     windows_aumid: String,
     updater_api: UpdaterApi,
+    v4_handoff: HandoffConfig,
     release_platforms: HashMap<String, ReleasePlatform>,
 }
 
@@ -23,6 +24,32 @@ struct UpdaterApi {
     base_url: String,
     stable_path: String,
     beta_path: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HandoffConfig {
+    pub base_url: String,
+    pub stable_path: String,
+    pub beta_path: String,
+    pub allowed_asset_hosts: Vec<String>,
+    pub runner_binary: String,
+}
+
+pub fn handoff_config() -> &'static HandoffConfig {
+    &config().v4_handoff
+}
+
+pub fn handoff_endpoint(stable: bool) -> String {
+    let handoff = handoff_config();
+    join_url_path(
+        &handoff.base_url,
+        if stable {
+            &handoff.stable_path
+        } else {
+            &handoff.beta_path
+        },
+    )
 }
 
 #[derive(Deserialize)]

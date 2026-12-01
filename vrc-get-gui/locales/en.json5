@@ -1,5 +1,16 @@
 {
   "translation": {
+    "handoff:discord required": "Approve the signed Discord extension to retain your configured preferences.",
+    "handoff:discord unavailable": "This upgrade does not support your configured Discord preferences yet. Your current version remains available.",
+    "handoff:discord": "Transfer my Discord preferences and approve this signed Discord extension",
+    "handoff:check": "Check upgrade to v4",
+    "handoff:title": "Upgrade to v4",
+    "handoff:description": "Upgrade to version {{version}}. The current application will close while your data is transferred. If installation fails, the current version and its data remain available.",
+    "handoff:credentials": "Transfer repository credentials to this account’s credential vault",
+    "handoff:confirm": "Start upgrade",
+    "handoff:cancel": "Later",
+    "handoff:working": "Checking and preparing…",
+    "handoff:no upgrade": "The v4 upgrade is not available yet. Your current version remains ready to use.",
 // General
     "settings:langName": "English",
 

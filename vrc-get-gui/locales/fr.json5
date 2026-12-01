@@ -1,5 +1,16 @@
 {
   translation: {
+    "handoff:discord required": "Approuvez l’extension Discord signée pour conserver vos préférences configurées.",
+    "handoff:discord unavailable": "Cette mise à niveau ne prend pas encore en charge vos préférences Discord configurées. La version actuelle reste disponible.",
+    "handoff:discord": "Transférer mes préférences Discord et approuver cette extension Discord signée",
+    "handoff:check": "Vérifier la mise à niveau vers v4",
+    "handoff:title": "Passer à v4",
+    "handoff:description": "Passer à la version {{version}}. L’application actuelle sera fermée pendant le transfert des données. En cas d’échec de l’installation, la version actuelle et ses données seront conservées.",
+    "handoff:credentials": "Transférer les identifiants des dépôts dans le coffre de ce compte",
+    "handoff:confirm": "Démarrer la mise à niveau",
+    "handoff:cancel": "Plus tard",
+    "handoff:working": "Vérification et préparation…",
+    "handoff:no upgrade": "La mise à niveau vers v4 n’est pas encore disponible. La version actuelle reste utilisable.",
     'check update:dialog:changelog': 'Liste des changements',
     'check update:dialog:no changelog description': 'Aucun détail de mise à jour n\'a été fourni.',
     'check update:dialog:current version': 'Version actuelle :',

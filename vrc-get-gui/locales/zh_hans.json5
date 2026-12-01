@@ -1,5 +1,16 @@
 {
   "translation": {
+    "handoff:discord required": "请批准此签名 Discord 扩展，以保留已配置的偏好。",
+    "handoff:discord unavailable": "此升级暂不支持转移已配置的 Discord 偏好，当前版本仍可使用。",
+    "handoff:discord": "转入我的 Discord 偏好，并批准此签名 Discord 扩展",
+    "handoff:check": "检查升级到 v4",
+    "handoff:title": "升级到 v4",
+    "handoff:description": "升级到 {{version}}。当前应用将在资料交接时关闭。安装失败时，当前版本及资料仍会保留。",
+    "handoff:credentials": "将仓库凭据转入本账号的系统凭据库",
+    "handoff:confirm": "开始升级",
+    "handoff:cancel": "稍后",
+    "handoff:working": "正在检查和准备…",
+    "handoff:no upgrade": "v4 升级暂未开放，当前版本仍可正常使用。",
 // General
     "settings:langName": "简体中文",
 

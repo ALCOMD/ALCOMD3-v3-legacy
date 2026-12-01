@@ -45,6 +45,7 @@ import {
 	UnityArgumentsSettings,
 	useUnityArgumentsSettings,
 } from "@/components/unity-arguments-settings";
+import { V4HandoffButton } from "@/components/V4HandoffButton";
 import { loadAlcomd3Contributors } from "@/lib/alcomd3-contributors";
 import { assertNever } from "@/lib/assert-never";
 import type { OpenOptions, UnityHubAccessMethod } from "@/lib/bindings";
@@ -918,6 +919,7 @@ function AlcomCard() {
 						{tc("settings:check update")}
 					</Button>
 				)}
+				<V4HandoffButton />
 				<Button onClick={reportIssue}>
 					{tc("settings:button:open issue")}
 				</Button>

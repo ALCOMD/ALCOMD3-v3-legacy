@@ -120,6 +120,43 @@ pub fn startup(app: &mut App, initial_args: Vec<String>) {
 
     async fn open_main(app: AppHandle) -> tauri::Result<()> {
         let io = app.state::<DefaultEnvironmentIo>();
+        match crate::handoff::resume_pending_before_startup(io.inner()).await {
+            Ok(true) => {
+                app.exit(0);
+                return Ok(());
+            }
+            Ok(false) => {}
+            Err(error) => {
+                eprintln!("the confirmed v4 handoff requires recovery: {error}");
+                use tauri_plugin_dialog::DialogExt;
+                app.dialog()
+                    .message("The confirmed upgrade needs recovery. The current data has been preserved. Close any running upgrade and restart this application to resume.")
+                    .title("ALCOMD3")
+                    .blocking_show();
+                app.exit(1);
+                return Ok(());
+            }
+        }
+        // Both gates run before any logger, activity log, settings or database
+        // creates source data. A first launch can therefore attest true absence.
+        match crate::handoff::confirm_no_source_before_startup(&app).await {
+            Ok(true) => {
+                app.exit(0);
+                return Ok(());
+            }
+            Ok(false) => {}
+            Err(error) => {
+                eprintln!("the no-source account confirmation requires recovery: {error}");
+                crate::handoff::no_source_confirmation_failure(&app);
+                app.exit(1);
+                return Ok(());
+            }
+        }
+        crate::logging::initialize_logger(io.inner());
+        log_panics::init();
+        let activity = ActivityLogState::new(io.inner());
+        activity.set_enabled(crate::logging::is_technical_logging_enabled());
+        app.manage(activity);
         let config = GuiConfigState::new_load(io.inner()).await?;
         app.state::<crate::discord_presence::DiscordPresenceState>()
             .set_sharing_enabled(config.get().unity_discord_sharing_enabled);
@@ -353,6 +390,22 @@ mod tests {
         }
     }
 
+    #[test]
+    fn account_absence_is_decided_before_source_logs_or_configuration_are_created() {
+        let source = include_str!("start.rs");
+        let no_source = source
+            .find("confirm_no_source_before_startup(&app)")
+            .unwrap();
+        let logs = source
+            .find("logging::initialize_logger(io.inner())")
+            .unwrap();
+        let activity = source.find("ActivityLogState::new(io.inner())").unwrap();
+        let settings = source.find("GuiConfigState::new_load(io.inner())").unwrap();
+        assert!(no_source < logs && no_source < activity && no_source < settings);
+        let main = include_str!("../main.rs");
+        assert!(!main.contains("logging::initialize_logger("));
+        assert!(!main.contains("ActivityLogState::new("));
+    }
     #[test]
     fn staged_update_is_installed_before_main_window_and_startup_request_dispatch() {
         let source = include_str!("start.rs");

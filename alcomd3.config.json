@@ -5,7 +5,7 @@
     "publisherName": "CQMHV",
     "homepageUrl": "https://alcomd.cqmhv.com/",
     "discordApplicationId": "1536569303653154996",
-    "repository": "ALCOMD/ALCOMD",
+    "repository": "ALCOMD/ALCOMD3-v3-legacy",
     "websiteRepository": "ALCOMD/ALCOMD-Website",
     "updaterApi": {
         "baseUrl": "https://alcomd.cqmhv.com/",
@@ -133,5 +133,16 @@
         "name": "ALCOMD3 Template",
         "extension": ".alcomtemplate",
         "key": "ALCOMD3 Project Template"
+    },
+    "v4Handoff": {
+        "baseUrl": "https://alcomd.vrclearn.com/",
+        "stablePath": "/api/v1/v4-handoff/stable.json",
+        "betaPath": "/api/v1/v4-handoff/beta.json",
+        "allowedAssetHosts": [
+            "alcomd.vrclearn.com",
+            "github.com",
+            "release-assets.githubusercontent.com"
+        ],
+        "runnerBinary": "alcomd3-handoff"
     }
 }

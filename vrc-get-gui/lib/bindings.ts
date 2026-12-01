@@ -143,6 +143,8 @@ export const commands = {
 	updater_disabled_messages: { [key in string]: string } | null,
 } | null>("util_check_for_update", { manual }),
 	utilDownloadUpdate: (channel: string, automatic: boolean, version: number) => __TAURI_INVOKE<AsyncCallResult<UpdateDownloadProgress, null>>("util_download_update", { channel, automatic, version }),
+	utilCheckV4Handoff: () => __TAURI_INVOKE<{ token: string, latest_version: string, discord_package_sha256: string | null, discord_consent_required: boolean } | null>("util_check_v4_handoff"),
+	utilStartV4Handoff: (token: string, transferCredentials: boolean, retainDiscord: boolean) => __TAURI_INVOKE<void>("util_start_v4_handoff", { token, transferCredentials, retainDiscord }),
 	utilInstallDownloadedUpdate: () => __TAURI_INVOKE<null>("util_install_downloaded_update"),
 	utilIsBadHostname: () => __TAURI_INVOKE<boolean>("util_is_bad_hostname"),
 	utilPickDirectory: (current: string) => __TAURI_INVOKE<TauriPickProjectDefaultPathResult>("util_pick_directory", { current }),

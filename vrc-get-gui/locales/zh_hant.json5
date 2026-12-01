@@ -1,5 +1,16 @@
 {
   "translation": {
+    "handoff:discord required": "請核准此簽章 Discord 擴充功能，以保留已設定的偏好。",
+    "handoff:discord unavailable": "此升級暫不支援轉移已設定的 Discord 偏好，目前版本仍可使用。",
+    "handoff:discord": "轉入我的 Discord 偏好，並核准此簽章 Discord 擴充功能",
+    "handoff:check": "檢查升級至 v4",
+    "handoff:title": "升級至 v4",
+    "handoff:description": "升級至 {{version}}。目前應用程式將在資料交接時關閉。安裝失敗時，目前版本與資料仍會保留。",
+    "handoff:credentials": "將套件庫憑證轉入本帳號的系統憑證庫",
+    "handoff:confirm": "開始升級",
+    "handoff:cancel": "稍後",
+    "handoff:working": "正在檢查與準備…",
+    "handoff:no upgrade": "v4 升級尚未開放，目前版本仍可正常使用。",
 // General
     "settings:langName": "繁體中文",
 

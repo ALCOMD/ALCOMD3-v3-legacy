@@ -1,0 +1,45 @@
+[package]
+name = "alcomd3-handoff"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+minisign-verify = "0.2"
+chrono = { version = "0.4", features = ["serde"] }
+semver = "1"
+reqwest = { version = "0.13", features = ["stream", "rustls"], default-features = false }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+sha2 = "0.11"
+hex = "0.4"
+url = "2"
+toml = "1.0"
+uuid = { version = "1", features = ["v4", "serde"] }
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "time"] }
+dirs-next = "2"
+flate2 = "1"
+zip = { version = "=9.1.3", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+alcomd-platform = { path = "../../ALCOMD/crates/alcomd-platform" }
+alcomd-import = { path = "../../ALCOMD/crates/alcomd-import" }
+alcomd-domain = { path = "../../ALCOMD/crates/alcomd-domain" }
+alcomd-application = { path = "../../ALCOMD/crates/alcomd-application" }
+alcomd-protocol = { path = "../../ALCOMD/crates/alcomd-protocol" }
+alcomd-client = { path = "../../ALCOMD/crates/alcomd-client" }
+
+alcomd3-app-paths = { path = "../alcomd3-app-paths" }
+alcomd-updater = { path = "../../ALCOMD/apps/alcomd-updater" }
+
+[dev-dependencies]
+tempfile = "3"
+minisign = "=0.9.1"
+
+
+[target.'cfg(windows)'.dependencies]
+winreg = "=0.56.0"
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading", "Win32_System_Memory"] }

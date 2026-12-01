@@ -26,6 +26,7 @@ mod storage;
 mod templates;
 mod unity_process;
 
+mod handoff;
 mod os;
 mod state;
 mod updater;
@@ -187,11 +188,8 @@ fn main() {
     #[cfg(target_os = "macos")]
     updater::macos::try_run_updater_helper(); // This file can be updater helper.
 
-    let io = logging::initialize_logger();
+    let io = vrc_get_vpm::io::DefaultEnvironmentIo::new_default();
     let initial_args = std::env::args().collect::<Vec<_>>();
-
-    // logger is now initialized, we can use log for panics
-    log_panics::init();
 
     #[cfg(windows)]
     os::set_current_process_app_user_model_id(alcomd3_config::windows_aumid())
@@ -205,9 +203,6 @@ fn main() {
 
     #[cfg(dev)]
     commands::export_ts();
-
-    let activity_log_state = activity_log::ActivityLogState::new(&io);
-    activity_log_state.set_enabled(logging::is_technical_logging_enabled());
 
     let builder = tauri::Builder::default();
     #[cfg(feature = "desktop-e2e-webdriver")]
@@ -236,7 +231,6 @@ fn main() {
         .manage(state::UnityProjectState::new())
         .manage(discord_presence::DiscordPresenceState::new())
         .manage(extensions::ExtensionRegistry::default())
-        .manage(activity_log_state)
         .manage(mcp::McpState::new())
         .register_uri_scheme_protocol("vrc-get", commands::handle_vrc_get_scheme)
         .invoke_handler(commands::handlers())

@@ -73,9 +73,8 @@ fn configured_logging_enabled(io: &DefaultEnvironmentIo) -> bool {
     )
 }
 
-pub fn initialize_logger() -> DefaultEnvironmentIo {
-    let io = DefaultEnvironmentIo::new_default();
-    set_technical_logging_enabled(configured_logging_enabled(&io));
+pub fn initialize_logger(io: &DefaultEnvironmentIo) {
+    set_technical_logging_enabled(configured_logging_enabled(io));
 
     let (sender, receiver) = mpsc::channel::<LogChannelMessage>();
     let logger = Logger { sender };
@@ -83,9 +82,7 @@ pub fn initialize_logger() -> DefaultEnvironmentIo {
     log::set_max_level(log::LevelFilter::Debug);
     log::set_boxed_logger(Box::new(logger)).expect("error while setting logger");
 
-    start_logging_thread(receiver, &io);
-
-    io
+    start_logging_thread(receiver, io);
 }
 
 fn start_logging_thread(receiver: mpsc::Receiver<LogChannelMessage>, io: &DefaultEnvironmentIo) {

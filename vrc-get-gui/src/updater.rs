@@ -470,6 +470,48 @@ fn installer_information(
     }
 }
 
+/// Resolve the original installation without applying the ordinary updater.
+/// DEB remains owned by its package manager; only the v4 handoff action is allowed.
+pub(crate) fn handoff_installation(
+    env: &Env,
+) -> anyhow::Result<(PathBuf, &'static str, &'static str)> {
+    #[cfg(windows)]
+    {
+        let installation = installer_information(env, Vec::new())
+            .map_err(|_| anyhow::anyhow!("the original installation could not be verified"))?;
+        let scope = match installation.current_install {
+            CurrentInstallMode::UserInstall => "windows-current-user",
+            CurrentInstallMode::MachineInstall => "windows-all-users",
+            CurrentInstallMode::Unrelated => {
+                anyhow::bail!("the original installation is unrelated")
+            }
+        };
+        return Ok((std::env::current_exe()?, scope, "inno"));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let executable = std::env::current_exe()?;
+        let bundle = extract_path_from_executable(&executable)
+            .ok_or_else(|| anyhow::anyhow!("run the installed application"))?
+            .to_owned();
+        return Ok((bundle, "macos", "dmg"));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if cfg!(feature = "no-self-updater") {
+            return Ok((std::env::current_exe()?, "deb", "deb"));
+        }
+        let image = env
+            .appimage
+            .as_ref()
+            .map(PathBuf::from)
+            .ok_or_else(|| anyhow::anyhow!("run the installed AppImage"))?;
+        return Ok((image, "appimage", "appimage"));
+    }
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+    anyhow::bail!("v4 handoff is unavailable on this platform")
+}
+
 // ---------------------------------------------------------------------------
 // Update – public handle returned by check_for_update
 // ---------------------------------------------------------------------------

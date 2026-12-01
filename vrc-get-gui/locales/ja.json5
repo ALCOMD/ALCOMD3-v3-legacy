@@ -1,5 +1,16 @@
 {
   "translation": {
+    "handoff:discord required": "設定済みの情報を保持するには、署名済み Discord 拡張機能を承認してください。",
+    "handoff:discord unavailable": "このアップグレードは設定済みの Discord 情報の引き継ぎにまだ対応していません。現在のバージョンを引き続き使用できます。",
+    "handoff:discord": "Discord の設定を引き継ぎ、この署名済み Discord 拡張機能を承認する",
+    "handoff:check": "v4 へのアップグレードを確認",
+    "handoff:title": "v4 にアップグレード",
+    "handoff:description": "バージョン {{version}} にアップグレードします。データの引き継ぎ中は現在のアプリを終了します。インストールに失敗した場合は、現在のバージョンとデータが保持されます。",
+    "handoff:credentials": "リポジトリの認証情報をこのアカウントの資格情報ストアに移す",
+    "handoff:confirm": "アップグレードを開始",
+    "handoff:cancel": "後で",
+    "handoff:working": "確認・準備中…",
+    "handoff:no upgrade": "v4 へのアップグレードはまだ利用できません。現在のバージョンを引き続き使用できます。",
 // General
     "settings:langName": "日本語",
 

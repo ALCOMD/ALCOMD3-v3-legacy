@@ -28,6 +28,16 @@ category order, and bullet counts must match this canonical entry.
 
 ## [Unreleased]
 
+### Added
+
+- Added a startup choice for accounts without ALCOMD3 data to explicitly confirm their part of a shared upgrade after verifying the installed v4 product, or continue using ALCOMD3.
+
+## [3.5.0] - 2026-12-01
+
+### Added
+
+- Added an explicit, signed upgrade handoff to v4 that preserves the current installation until the new product and transferred data have been verified.
+
 ## [3.4.0] - 2026-08-15
 
 ### Changed
@@ -244,7 +254,8 @@ category order, and bullet counts must match this canonical entry.
 - Used ALCOMD3-owned update endpoints, an embedded public key, and signed update
   payloads.
 
-[Unreleased]: https://github.com/ALCOMD/ALCOMD/compare/v3.4.0...HEAD
+[Unreleased]: https://github.com/ALCOMD/ALCOMD3-v3-legacy/compare/v3.5.0...HEAD
+[3.5.0]: https://github.com/ALCOMD/ALCOMD3-v3-legacy/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/ALCOMD/ALCOMD/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/ALCOMD/ALCOMD/compare/v3.2.0...v3.3.0
 [3.3.0-beta.2]: https://github.com/ALCOMD/ALCOMD/compare/v3.3.0-beta.1...v3.3.0-beta.2
