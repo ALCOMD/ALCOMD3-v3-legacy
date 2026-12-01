@@ -15,7 +15,7 @@ pub fn local_data_root() -> PathBuf {
 
     #[cfg(windows)]
     {
-        return windows_local_data_root();
+        windows_local_data_root()
     }
 
     #[cfg(not(windows))]
@@ -43,9 +43,9 @@ pub fn local_data_root_from_parts(
     #[cfg(windows)]
     {
         let _ = (xdg_data_home, home);
-        return windows_local_app_data
+        windows_local_app_data
             .map(PathBuf::from)
-            .unwrap_or_else(windows_local_data_root);
+            .unwrap_or_else(windows_local_data_root)
     }
 
     #[cfg(not(windows))]
