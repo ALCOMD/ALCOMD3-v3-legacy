@@ -162,6 +162,7 @@ pub(super) fn apply(record: &AccountCleanup) -> Result<()> {
     )
 }
 
+#[cfg(windows)]
 pub(super) fn capture_cache_identity(local: &Path) -> Result<Option<Vec<u8>>> {
     let (local, _) = resolve_plain_storage_directory(local)?;
     let cache = local.join(V3_WEBVIEW_CACHE);
@@ -352,6 +353,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg(windows)]
     #[test]
     fn webview_cache_removes_arbitrary_content_and_rejects_replaced_root() -> Result<()> {
         let local = std::env::temp_dir().join(format!(

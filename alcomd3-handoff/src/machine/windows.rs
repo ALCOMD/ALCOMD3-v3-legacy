@@ -316,18 +316,17 @@ pub(super) fn verify_installation(record: &ProgramRetirement) -> Result<()> {
         !alcomd_platform::observe_processes()
             .processes()
             .iter()
-            .any(|process| process
-                .executable()
-                .is_some_and(|path| path == record.executable)
-                || (process.executable().is_none()
-                    && process.name().to_string_lossy().eq_ignore_ascii_case(
-                        record
-                            .executable
-                            .file_name()
-                            .unwrap_or_default()
-                            .to_string_lossy()
-                            .as_ref()
-                    ))),
+            .any(|process| process.executable().is_some_and(|path| {
+                storage::same_location(path, &record.executable).unwrap_or(false)
+            }) || (process.executable().is_none()
+                && process.name().to_string_lossy().eq_ignore_ascii_case(
+                    record
+                        .executable
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .as_ref()
+                ))),
         "source desktop still running or identity unknown"
     );
     Ok(())

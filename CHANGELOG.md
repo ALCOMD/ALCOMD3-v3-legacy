@@ -32,6 +32,10 @@ category order, and bullet counts must match this canonical entry.
 
 - Added a startup choice for accounts without ALCOMD3 data to explicitly confirm their part of a shared upgrade after verifying the installed v4 product, or continue using ALCOMD3.
 
+### Fixed
+
+- Fixed Windows upgrades to v4 being rejected when the registered uninstaller and source installation use different representations of the same path.
+
 ## [3.5.0] - 2026-12-01
 
 ### Added

@@ -39,7 +39,7 @@ pub(crate) fn observe(scope: &str, source_executable: &Path) -> Result<ProgramRe
         let (_, identity) = alcomd_platform::open_plain_file(source_executable)?;
         (source_executable.to_owned(), identity)
     };
-    let mut record = ProgramRetirement {
+    let record = ProgramRetirement {
         scope: scope.to_owned(),
         executable: source_executable.to_owned(),
         executable_identity: identity,
@@ -50,6 +50,8 @@ pub(crate) fn observe(scope: &str, source_executable: &Path) -> Result<ProgramRe
             .context("program parent")?
             .to_owned(),
     };
+    #[cfg(windows)]
+    let mut record = record;
     #[cfg(windows)]
     {
         let machine = scope == "windows-all-users";
@@ -79,33 +81,41 @@ pub(crate) fn observe(scope: &str, source_executable: &Path) -> Result<ProgramRe
             "source executable belongs to another registered installation"
         );
         let command = value("UninstallString")?;
-        let uninstaller = PathBuf::from(
-            command
-                .strip_prefix('"')
-                .and_then(|value| value.strip_suffix('"'))
-                .context("source uninstaller command has unsupported arguments")?,
-        );
-        ensure!(
-            uninstaller.parent() == Some(record.root.as_path()),
-            "source uninstaller belongs to another directory"
-        );
-        let name = uninstaller
-            .file_name()
-            .and_then(|value| value.to_str())
-            .context("uninstaller name")?
-            .to_ascii_lowercase();
-        let digits = name
-            .strip_prefix("unins")
-            .and_then(|name| name.strip_suffix(".exe"))
-            .context("unexpected source uninstaller")?;
-        ensure!(
-            digits.len() == 3 && digits.bytes().all(|byte| byte.is_ascii_digit()),
-            "unexpected source uninstaller name"
-        );
-        record.uninstaller_sha256 = Some(storage::file_sha256(&uninstaller, 256 * 1024 * 1024)?);
+        let (uninstaller, sha256) = observe_uninstaller(&command, &record.root)?;
+        record.uninstaller_sha256 = Some(sha256);
         record.uninstaller = Some(uninstaller);
     }
     Ok(record)
+}
+
+#[cfg(windows)]
+fn observe_uninstaller(command: &str, root: &Path) -> Result<(PathBuf, String)> {
+    let uninstaller = PathBuf::from(
+        command
+            .strip_prefix('"')
+            .and_then(|value| value.strip_suffix('"'))
+            .context("source uninstaller command has unsupported arguments")?,
+    );
+    let uninstaller = storage::normalize_location(&uninstaller)?;
+    ensure!(
+        uninstaller.parent() == Some(root),
+        "source uninstaller belongs to another directory"
+    );
+    let name = uninstaller
+        .file_name()
+        .and_then(|value| value.to_str())
+        .context("uninstaller name")?
+        .to_ascii_lowercase();
+    let digits = name
+        .strip_prefix("unins")
+        .and_then(|name| name.strip_suffix(".exe"))
+        .context("unexpected source uninstaller")?;
+    ensure!(
+        digits.len() == 3 && digits.bytes().all(|byte| byte.is_ascii_digit()),
+        "unexpected source uninstaller name"
+    );
+    let sha256 = storage::file_sha256(&uninstaller, 256 * 1024 * 1024)?;
+    Ok((uninstaller, sha256))
 }
 
 /// Returns false while machine installation ownership still requires other accounts.
@@ -163,9 +173,9 @@ pub fn retire(record: &ProgramRetirement) -> Result<bool> {
             !alcomd_platform::observe_processes()
                 .processes()
                 .iter()
-                .any(|process| process
-                    .executable()
-                    .is_some_and(|path| path == record.executable)),
+                .any(|process| process.executable().is_some_and(|path| {
+                    storage::same_location(path, &record.executable).unwrap_or(false)
+                })),
             "source application restarted before retirement"
         );
         let status = std::process::Command::new(uninstaller)
@@ -284,4 +294,85 @@ pub fn retain_deb_package(request: &RunnerRequest, transaction: &Path) -> Result
         &serde_json::json!({"schema":1,"package":package,"sha256":storage::file_sha256(&package,512*1024*1024)?}),
     )?;
     Ok(())
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    fn fixture() -> Result<tempfile::TempDir> {
+        Ok(tempfile::tempdir_in(
+            alcomd_platform::local_app_data_directory()?,
+        )?)
+    }
+
+    #[test]
+    fn quoted_uninstaller_normalizes_actual_windows_prefix() -> Result<()> {
+        let directory = fixture()?;
+        let uninstaller = directory.path().join("unins000.exe");
+        std::fs::write(&uninstaller, b"paired source uninstaller")?;
+        let root = storage::normalize_location(directory.path())?;
+        assert_ne!(uninstaller.parent(), Some(root.as_path()));
+        let (observed, sha256) =
+            observe_uninstaller(&format!("\"{}\"", uninstaller.display()), &root)?;
+        assert_eq!(observed.parent(), Some(root.as_path()));
+        assert_eq!(observed, storage::normalize_location(&uninstaller)?);
+        assert_eq!(sha256, storage::file_sha256(&uninstaller, 1024)?);
+        assert_eq!(
+            observe_uninstaller(&format!("\"{}\"", observed.display()), &root)?,
+            (observed, sha256)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn uninstaller_from_another_actual_directory_is_rejected() -> Result<()> {
+        let source = fixture()?;
+        let other = fixture()?;
+        let uninstaller = other.path().join("unins000.exe");
+        std::fs::write(&uninstaller, b"another installation")?;
+        let root = storage::normalize_location(source.path())?;
+        let error =
+            observe_uninstaller(&format!("\"{}\"", uninstaller.display()), &root).unwrap_err();
+        assert!(error.to_string().contains("another directory"));
+        Ok(())
+    }
+
+    #[test]
+    fn uninstaller_command_arguments_are_rejected() -> Result<()> {
+        let directory = fixture()?;
+        let uninstaller = directory.path().join("unins000.exe");
+        std::fs::write(&uninstaller, b"paired source uninstaller")?;
+        let root = storage::normalize_location(directory.path())?;
+        for command in [
+            uninstaller.display().to_string(),
+            format!("\"{}\" /SILENT", uninstaller.display()),
+            format!("\"{} /SILENT\"", uninstaller.display()),
+            format!("\"{}\" \"/SILENT\"", uninstaller.display()),
+        ] {
+            assert!(observe_uninstaller(&command, &root).is_err(), "{command}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn uninstaller_names_remain_exactly_three_ascii_digits() -> Result<()> {
+        let directory = fixture()?;
+        let root = storage::normalize_location(directory.path())?;
+        for name in [
+            "setup.exe",
+            "unins.exe",
+            "unins0.exe",
+            "unins0000.exe",
+            "uninsabc.exe",
+            "unins001.exe.bak",
+        ] {
+            let uninstaller = directory.path().join(name);
+            std::fs::write(&uninstaller, b"not the paired uninstaller")?;
+            let error =
+                observe_uninstaller(&format!("\"{}\"", uninstaller.display()), &root).unwrap_err();
+            assert!(error.to_string().contains("unexpected source uninstaller"));
+        }
+        Ok(())
+    }
 }
