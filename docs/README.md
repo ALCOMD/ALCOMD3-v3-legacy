@@ -21,6 +21,7 @@ documentation.
 - Maintained test chain: [TESTING.md](./TESTING.md) ([简体中文](./TESTING/TESTING.zh-CN.md))
 - Cross-platform full-chain workflow: [../.github/workflows/full-chain.yml](../.github/workflows/full-chain.yml)
 - Release workflow: [RELEASE.md](./RELEASE.md)
+- Deferred 3.5.0 release: [V35-RELEASE-PLAN.md](./V35-RELEASE-PLAN.md)
 - Default Draft build workflow: [../.github/workflows/release-draft.yml](../.github/workflows/release-draft.yml)
 - Published updater workflow: [../.github/workflows/release-updater.yml](../.github/workflows/release-updater.yml)
 - Updater signing and verification: [ALCOMD3_UPDATER.md](./ALCOMD3_UPDATER.md)

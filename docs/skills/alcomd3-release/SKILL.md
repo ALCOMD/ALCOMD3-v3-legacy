@@ -105,6 +105,8 @@ macOS ad-hoc 签名不使用 Apple 账号、证书或 Apple Secrets，签名命�
 
 ## 3.5.0 配对来源与 helper
 
+3.5.0 当前是开发目标。等 4.0.0 安装包和签名正式发布并核对后，按[发布计划](../../V35-RELEASE-PLAN.md)准备 3.5.0。发版时重新生成正式配对记录和七语更新摘要。
+
 准备源码前明确设置 `ALCOMD_V4_SOURCE_SHA`，只接受完整的、已签名且 clean 的 v4 commit。
 `release-prepare` 将其固定到 `release-metadata/v4-source.json`，该文件属于源码发布提交。
 正式分片、聚合清单与发布核对均绑定该来源。Hosted 使用 GitHub 精确 commit 的验签证据；

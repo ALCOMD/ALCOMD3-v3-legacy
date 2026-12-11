@@ -13,3 +13,5 @@ Publish 3.5.0 after the official 4.0.0 release and verification of its
 installers and signatures. Then use the verified update manifest from the
 archive repository's release workflow as the input for the deployment of
 `main`. The installer URLs point to the canonical ALCOMD GitHub releases.
+
+See the [3.5.0 release plan](../docs/V35-RELEASE-PLAN.md) for the remaining work.

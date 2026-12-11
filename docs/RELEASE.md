@@ -43,6 +43,11 @@ without a previous installer and never consults another repository.
 
 ### 3.5.0 handoff build inputs
 
+3.5.0 remains a development target. Follow the [3.5.0 release plan](V35-RELEASE-PLAN.md)
+after the official 4.0.0 packages and signatures are verified. Development CI
+uses the signed commit in `releaseAutomation.v4DevelopmentSourceSha`. Create the
+official release pairing JSON and updater summary during release preparation.
+
 3.5.0 retains the v3 product identity and data format. Its signed packages also contain
 the one-time handoff helper. The helper is built with the same target and version as
 the GUI. Windows builds require a static CRT and reject DLL dependencies outside the
