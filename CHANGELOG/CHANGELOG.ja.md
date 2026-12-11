@@ -20,13 +20,8 @@ category の bullet count を一致させます。
 
 ### Added
 
-- ALCOMD3 のデータがないアカウントで、インストール済み v4 の検証後に共有アップグレードの完了を明示的に確認するか、ALCOMD3 を使い続けるかを起動時に選べるようにしました。
-
-## [3.5.0] - 2026-12-01
-
-### Added
-
 - 現在のインストールとデータを検証完了まで保持する、署名付き v4 アップグレードの明示的な引き継ぎを追加しました。
+- ALCOMD3 のデータがないアカウントで、インストール済み v4 の検証後に共有アップグレードの完了を明示的に確認するか、ALCOMD3 を使い続けるかを起動時に選べるようにしました。
 
 ## [3.4.0] - 2026-08-15
 
@@ -207,8 +202,7 @@ category の bullet count を一致させます。
 
 - ALCOMD3 独自の更新エンドポイント、埋め込み公開鍵、署名付き更新ペイロードを採用。
 
-[Unreleased]: https://github.com/ALCOMD/ALCOMD3-v3-legacy/compare/v3.5.0...HEAD
-[3.5.0]: https://github.com/ALCOMD/ALCOMD3-v3-legacy/compare/v3.4.0...v3.5.0
+[Unreleased]: https://github.com/ALCOMD/ALCOMD3-v3-legacy/compare/v3.4.0...HEAD
 [3.4.0]: https://github.com/ALCOMD/ALCOMD/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/ALCOMD/ALCOMD/compare/v3.2.0...v3.3.0
 [3.3.0-beta.2]: https://github.com/ALCOMD/ALCOMD/compare/v3.3.0-beta.1...v3.3.0-beta.2

@@ -127,7 +127,8 @@
         }
     },
     "releaseAutomation": {
-        "rustToolchain": "1.97.1"
+        "rustToolchain": "1.97.1",
+        "v4DevelopmentSourceSha": "29f93714daabd4e6a28dc0b78cc51538e707290c"
     },
     "templateAssociation": {
         "name": "ALCOMD3 Template",

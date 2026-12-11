@@ -641,6 +641,17 @@ fn validate_changelog_format_with_title(
     changelog: &str,
     expected_title: &str,
 ) -> Result<ChangelogReleaseShape> {
+    validate_changelog_version(version, channel, repo, changelog, expected_title, false)
+}
+
+fn validate_changelog_version(
+    version: &str,
+    channel: ReleaseChannel,
+    repo: &str,
+    changelog: &str,
+    expected_title: &str,
+    target_is_historical: bool,
+) -> Result<ChangelogReleaseShape> {
     const CHANGE_TYPES: [&str; 6] = [
         "Added",
         "Changed",
@@ -832,7 +843,8 @@ fn validate_changelog_format_with_title(
                 "changelog release {release} must use exactly one correct {release_channel} comparison baseline"
             );
         }
-        let historical = parsed < &Version::parse(version)?;
+        let historical =
+            parsed < &Version::parse(version)? || (target_is_historical && *release == version);
         let release_repo = if historical {
             historical_changelog_repository(release_links[0], &release_link_prefix, repo)?
         } else {
@@ -1251,10 +1263,10 @@ mod tests {
         UPDATER_PRIVATE_KEY_PASSWORD_ENV, ensure_localized_changelog_matches,
         extract_changelog_release_body, key_loader_format, remove_github_auth_env,
         remove_updater_signing_env, validate_changelog_format,
-        validate_changelog_format_with_title, validate_github_actions_context,
-        validate_github_release_is_replaceable, validate_github_release_state,
-        validate_public_updater_document, validate_public_updater_matches_expected,
-        validate_release_source_versions,
+        validate_changelog_format_with_title, validate_changelog_version,
+        validate_github_actions_context, validate_github_release_is_replaceable,
+        validate_github_release_state, validate_public_updater_document,
+        validate_public_updater_matches_expected, validate_release_source_versions,
     };
     use serde_json::json;
     use std::process::Command as ProcessCommand;
@@ -1366,8 +1378,23 @@ All notable changes to this project will be documented in this file.
     }
 
     #[test]
-    fn repository_changelog_matches_current_workspace_release() {
-        let version = env!("CARGO_PKG_VERSION");
+    fn repository_changelog_matches_development_or_release_state() {
+        let workspace_version = semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
+        let changelog = include_str!("../../CHANGELOG.md");
+        let developing = workspace_version.pre.as_str().starts_with("dev.");
+        let version = if developing {
+            let latest_release = changelog
+                .lines()
+                .find_map(|line| {
+                    let (version, _) = line.strip_prefix("## [")?.split_once("] - ")?;
+                    Some(version)
+                })
+                .expect("a dated release precedes the development version");
+            assert!(semver::Version::parse(latest_release).unwrap() < workspace_version);
+            latest_release
+        } else {
+            env!("CARGO_PKG_VERSION")
+        };
         let repository = crate::alcomd3_config::Alcomd3Config::load()
             .unwrap()
             .repository;
@@ -1378,28 +1405,31 @@ All notable changes to this project will be documented in this file.
             ReleaseChannel::Beta
         };
 
-        let canonical = validate_changelog_format_with_title(
+        let canonical = validate_changelog_version(
             version,
             channel,
             &repository,
-            include_str!("../../CHANGELOG.md"),
+            changelog,
             "# Changelog",
+            developing,
         )
         .unwrap();
-        let japanese = validate_changelog_format_with_title(
+        let japanese = validate_changelog_version(
             version,
             channel,
             &repository,
             include_str!("../../CHANGELOG/CHANGELOG.ja.md"),
             "# 変更履歴",
+            developing,
         )
         .unwrap();
-        let simplified_chinese = validate_changelog_format_with_title(
+        let simplified_chinese = validate_changelog_version(
             version,
             channel,
             &repository,
             include_str!("../../CHANGELOG/CHANGELOG.zh-CN.md"),
             "# 更新日志",
+            developing,
         )
         .unwrap();
 

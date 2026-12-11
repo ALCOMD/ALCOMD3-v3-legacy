@@ -1,9 +1,0 @@
-{
-  "en": "Adds an explicit, signed upgrade handoff to v4. The current installation and data remain protected until the new product has been verified.",
-  "de": "Fügt eine ausdrückliche, signierte Übergabe für das Upgrade auf v4 hinzu. Die aktuelle Installation und ihre Daten bleiben bis zur Überprüfung des neuen Produkts geschützt.",
-  "fr": "Ajoute un transfert explicite et signé pour la mise à niveau vers v4. L’installation actuelle et ses données sont protégées jusqu’à la vérification du nouveau produit.",
-  "ja": "v4 への明示的な署名付きアップグレード引き継ぎを追加します。新しい製品の検証が完了するまで、現在のインストールとデータを保護します。",
-  "ko": "v4로 업그레이드하기 위한 명시적이고 서명된 인계 기능을 추가합니다. 새 제품을 검증할 때까지 현재 설치와 데이터를 보호합니다.",
-  "zh_hans": "新增显式发起、经过签名验证的 v4 升级交接，在新版产品核对完成前保护当前安装与资料。",
-  "zh_hant": "新增明確發起、經過簽章驗證的 v4 升級交接，在新版產品核對完成前保護目前安裝與資料。"
-}

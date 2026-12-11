@@ -17,13 +17,8 @@ GitHub Release 正文按 English、日本語、中文顺序，由结构一致的
 
 ### Added
 
-- 为没有 ALCOMD3 资料的账号新增启动选择：明确确认并核验已安装的 v4 后完成共享升级中的本账号步骤，或继续使用 ALCOMD3。
-
-## [3.5.0] - 2026-12-01
-
-### Added
-
 - 新增显式发起、分别验签的 v4 升级交接，在新版产品与转入资料核对完成前保留当前安装。
+- 为没有 ALCOMD3 资料的账号新增启动选择：明确确认并核验已安装的 v4 后完成共享升级中的本账号步骤，或继续使用 ALCOMD3。
 
 ## [3.4.0] - 2026-08-15
 
@@ -204,8 +199,7 @@ GitHub Release 正文按 English、日本語、中文顺序，由结构一致的
 
 - 使用 ALCOMD3 自有更新端点、内嵌公钥和签名更新负载。
 
-[Unreleased]: https://github.com/ALCOMD/ALCOMD3-v3-legacy/compare/v3.5.0...HEAD
-[3.5.0]: https://github.com/ALCOMD/ALCOMD3-v3-legacy/compare/v3.4.0...v3.5.0
+[Unreleased]: https://github.com/ALCOMD/ALCOMD3-v3-legacy/compare/v3.4.0...HEAD
 [3.4.0]: https://github.com/ALCOMD/ALCOMD/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/ALCOMD/ALCOMD/compare/v3.2.0...v3.3.0
 [3.3.0-beta.2]: https://github.com/ALCOMD/ALCOMD/compare/v3.3.0-beta.1...v3.3.0-beta.2

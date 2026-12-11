@@ -17,6 +17,9 @@ if (Test-Path -LiteralPath $record) {
     $SourceSha = $pair.commit
 } elseif ($RequireRecordedPair) {
     throw 'release-prepare must record release-metadata/v4-source.json before the source release commit.'
+} elseif ([string]::IsNullOrEmpty($SourceSha)) {
+    $config = Get-Content -LiteralPath (Join-Path $workspace 'alcomd3.config.json') -Raw | ConvertFrom-Json
+    $SourceSha = [string] $config.releaseAutomation.v4DevelopmentSourceSha
 }
 if ($SourceSha -cnotmatch '^[0-9a-f]{40}$') {
     throw 'ALCOMD_V4_SOURCE_SHA must identify one complete lowercase v4 commit.'

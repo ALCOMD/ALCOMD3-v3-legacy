@@ -29,6 +29,12 @@ jobs:
               with:
                   persist-credentials: false
 
+            - name: Checkout and verify the development v4 source
+              shell: pwsh
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: ./.github/scripts/checkout-v4-pair.ps1
+
             - name: Set up pinned Rust toolchain
               shell: pwsh
               run: |

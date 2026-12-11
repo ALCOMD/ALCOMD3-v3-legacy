@@ -20,7 +20,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "3.5.0"
+version = "3.5.0-dev.0"
 edition = "2024"
 
 license = "AGPL-3.0-only"
@@ -28,7 +28,7 @@ authors = [
     "anatawa12 <anatawa12@icloud.com>",
     "CQMHV and ALCOMD3 contributors",
 ]
-homepage = "https://alcomd.cqmhv.com/"
+homepage = "https://alcomd.vrclearn.com/"
 repository = "https://github.com/ALCOMD/ALCOMD3-v3-legacy"
 readme = "README.md"
 
