@@ -475,11 +475,16 @@ ALCOMD3 uses its own signing key across a one-way update-source transition.
 
 Preserve these rules:
 
-- Releases before 3.4.0 use `https://alcomd3.cqmhv.com/api/gui/tauri-updater.json`;
-  the old host preserves the path in a 301 redirect to `alcomd.cqmhv.com`, and the
-  legacy beta path is proxied to the same final 3.4.0 Bridge manifest there.
-- 3.4.0 uses `https://alcomd.cqmhv.com/api/v1/updates/stable.json` or
+- Releases before 3.4.0 use
+  `https://alcomd3.cqmhv.com/api/gui/tauri-updater.json` or
+  `https://alcomd3.cqmhv.com/api/gui/tauri-updater-beta.json`.
+- 3.4.0 and 3.5.0 use `https://alcomd.cqmhv.com/api/v1/updates/stable.json` or
   `https://alcomd.cqmhv.com/api/v1/updates/beta.json` according to the selected channel.
+- Cloudflare Pages builds both hosts from this repository's `main` branch.
+  Both hosts currently serve the published 3.4.0 manifest. Publish 3.5.0 after
+  the official 4.0.0 release and verification of its installers and signatures.
+  The new manifest then offers 3.5.0 to earlier v3 releases and the fixed 4.0.0
+  handoff to 3.5.0.
 - Update-available dialogs include an official website action that opens
   `https://alcomd.cqmhv.com/`.
 - Automatic update check failures stay silent for users.
